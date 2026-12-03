@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCEP Python Academy</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d13;color:#edf5fa;font-family:Arial,sans-serif}
+header{padding:20px;background:#101b25;border-bottom:1px solid #263947}
+header h2{color:#20c6b5;margin:0}
+main{max-width:850px;margin:35px auto;padding:15px}
+.card{background:#111e29;padding:25px;border:1px solid #293d4b;border-radius:15px;margin:15px 0}
+button{padding:12px 18px;background:#20c6b5;color:#071713;border:0;border-radius:8px;cursor:pointer;font-weight:bold;margin:5px}
+button:hover{opacity:.8}
+input{padding:12px;border-radius:8px;border:1px solid #456;background:#0b141c;color:white;margin:8px 0}
+.answer{display:block;width:100%;text-align:left;background:#1b2c39;color:white;border:1px solid #38505f}
+.answer.selected{border:2px solid #20c6b5}
+#timer{font-size:26px;color:#20c6b5;font-weight:bold}
+.hidden{display:none}
+.warning{color:#ffca65}
+</style>
+</head>
+<body>
+<header><h2>◈ PCEP PYTHON ACADEMY</h2></header>
+<main>
+<section id="home" class="card">
+<h1>Python PCEP imtihoniga tayyorgarlik</h1>
+<p>35 ta savol · 50 daqiqa · Natijalar</p>
+<button onclick="startTest()">TESTNI BOSHLASH</button>
+<button onclick="adminLogin()">ADMIN PANEL</button>
+</section>
+
+<section id="quiz" class="card hidden">
+<div id="timer">50:00</div>
+<p id="progress"></p>
+<h2 id="question"></h2>
+<div id="answers"></div>
+<button onclick="previous()">OLDINGI</button>
+<button onclick="next()">KEYINGI</button>
+<button onclick="finish()">TESTNI TUGATISH</button>
+<p id="message"></p>
+</section>
+
+<section id="result" class="card hidden">
+<h1>Test yakunlandi!</h1>
+<h2 id="score"></h2>
+<button onclick="startTest()">QAYTA ISHLASH</button>
+</section>
+
+<section id="admin" class="card hidden">
+<h1>ADMIN PANEL</h1>
+<h3>Faoliyat jurnali</h3>
+<div id="logs"></div>
+<button onclick="showHome()">BOSH SAHIFA</button>
+</section>
+</main>
+
+<script>
+const ADMIN_PASSWORD="07870787";
+
+const questions=[
+["Python dasturi qaysi dastur orqali bajariladi?",["Interpreter","Browser","Database","Excel"],0],
+["Python izohi qaysi belgi bilan boshlanadi?",["//","#","!","@"],1],
+["Funksiya yaratish kalit so‘zi?",["function","func","def","make"],2],
+["int('25') natijasi?",["str","int","float","bool"],1],
+["print('Python'[1]) natijasi?",["P","y","t","h"],1],
+["Tuple qaysi qavs bilan yoziladi?",["[]","{}","()","<>"],2],
+["break nima qiladi?",["Siklni to‘xtatadi","Davom ettiradi","Funksiya yaratadi","Qiymat chiqaradi"],0],
+["range(1,5) qaysi sonlarni beradi?",["1,2,3,4,5","1,2,3,4","0,1,2,3,4","2,3,4,5"],1],
+["input() odatda qaysi turda qiymat qaytaradi?",["int","float","str","bool"],2],
+["3.14 qaysi tur?",["int","float","str","bool"],1],
+["True qaysi tur?",["int","bool","str","float"],1],
+["7 // 2 natijasi?",["3.5","3","4","2"],1],
+["2 ** 3 natijasi?",["5","6","8","9"],2],
+["10 % 3 natijasi?",["0","1","3","10"],1],
+["Shart operatori qaysi?",["for","if","def","try"],1],
+["else qachon ishlaydi?",["if rost bo‘lsa","Oldingi shartlar bajarilmasa","Har doim","Faqat siklda"],1],
+["while qanday ishlaydi?",["Shart rost bo‘lsa takrorlanadi","Bir marta ishlaydi","Funksiya yaratadi","Dasturni yopadi"],0],
+["continue nima qiladi?",["Siklni to‘xtatadi","Keyingi iteratsiyaga o‘tadi","Dasturni yopadi","Qiymat qaytaradi"],1],
+["not True natijasi?",["True","False","None","0"],1],
+["Python katta-kichik harflarni farqlaydimi?",["Ha","Yo‘q","Faqat sonlarda","Faqat izohlarda"],0],
+["List qaysi qavs bilan yoziladi?",["()","[]","{}","<>"],1],
+["Dictionary qanday tuziladi?",["Kalit-qiymat juftligi","Faqat sonlar","Faqat matn","Faqat indekslar"],0],
+["len('code') natijasi?",["3","4","5","0"],1],
+["List oxiriga element qo‘shish metodi?",["add()","append()","push()","put()"],1],
+["Tuple qanday xususiyatga ega?",["O‘zgarmas","Har doim bo‘sh","Faqat son saqlaydi","Faqat matn saqlaydi"],0],
+["'Py' + 'thon' natijasi?",["Python","Py thon","Xatolik","Py+thon"],0],
+["[10,20,30][0] natijasi?",["10","20","30","0"],0],
+["Funksiyadan qiymat qaytarish?",["print","break","return","input"],2],
+["Argument nima?",["Funksiya nomi","Funksiyaga uzatiladigan qiymat","Izoh","Sikl"],1],
+["Positional argument nimaga qarab aniqlanadi?",["Joylashish tartibiga","Faqat nomiga","Rangiga","Tasodifiy"],0],
+["Xatolarni ushlash uchun?",["if/else","try/except","for/in","def/return"],1],
+["Funksiya return ishlatmasa nima qaytaradi?",["0","False","None","1"],2],
+["Nolga bo‘lish qaysi xatoni beradi?",["TypeError","IndexError","ZeroDivisionError","NameError"],2],
+["print(type('Hello')) natijasi?",["int","str","float","bool"],1],
+["range(3) qaysi qiymatlarni beradi?",["1,2,3","0,1,2","0,1,2,3","3"],1]
+];
+
+let current=0;
+let selected=Array(35).fill(null);
+let time=3000;
+let interval;
+let warnings=0;
+let locked=false;
+let lockUntil=0;
+let logs=[];
+let finished=false;
+
+const $=id=>document.getElementById(id);
+
+function log(text){
+ logs.unshift(new Date().toLocaleTimeString()+" — "+text);
+}
+
+function showHome(){
+ clearInterval(interval);
+ ["home","quiz","result","admin"].forEach(id=>$(id).classList.add("hidden"));
+ $("home").classList.remove("hidden");
+}
+
+function startTest(){
+ current=0;
+ selected=Array(35).fill(null);
+ time=3000;
+ warnings=0;
+ locked=false;
+ finished=false;
+ logs=[];
+ ["home","result","admin"].forEach(id=>$(id).classList.add("hidden"));
+ $("quiz").classList.remove("hidden");
+ log("Test boshlandi");
+ render();
+ clearInterval(interval);
+ interval=setInterval(()=>{
+  if(!locked){
+   time--;
+   clock();
+   if(time<=0)finish();
+  }else{
+   let left=Math.ceil((lockUntil-Date.now())/1000);
+   $("message").textContent="Test 2 daqiqaga bloklangan. Qolgan vaqt: "+left+" soniya";
+   if(left<=0){
+    locked=false;
+    $("message").textContent="Blok tugadi. Testni davom ettiring.";
+    log("Blokdan chiqdi");
+    render();
+   }
+  }
+ },1000);
+}
+
+function clock(){
+ $("timer").textContent=
+ String(Math.floor(time/60)).padStart(2,"0")+":"+
+ String(time%60).padStart(2,"0");
+}
+
+function render(){
+ let q=questions[current];
+ $("progress").textContent="Savol "+(current+1)+" / 35";
+ $("question").textContent=q[0];
+ $("answers").innerHTML="";
+ q[1].forEach((a,i)=>{
+  let b=document.createElement("button");
+  b.className="answer"+(selected[current]===i?" selected":"");
+  b.textContent=String.fromCharCode(65+i)+". "+a;
+  b.onclick=()=>{
+   if(locked)return;
+   selected[current]=i;
+   render();
+  };
+  $("answers").appendChild(b);
+ });
+}
+
+function next(){
+ if(locked)return;
+ if(current<34){current++;render();}
+ else finish();
+}
+function previous(){
+ if(locked)return;
+ if(current>0){current--;render();}
+}
+
+function finish(){
+ if(finished)return;
+ finished=true;
+ clearInterval(interval);
+ let score=0;
+ questions.forEach((q,i)=>{
+  if(selected[i]===q[2])score++;
+ });
+ $("quiz").classList.add("hidden");
+ $("result").classList.remove("hidden");
+ $("score").textContent="Natija: "+score+" / 35 ("+
+ Math.round(score/35*100)+"%)";
+ log("Test yakunlandi. Natija: "+score+"/35");
+}
+
+function warn(){
+ if(finished||locked||$("quiz").classList.contains("hidden"))return;
+ warnings++;
+ if(warnings===1){
+  alert("OGOHLANTIRISH! Test vaqtida boshqa oynaga o‘tmang.");
+  log("Birinchi ogohlantirish");
+ }else{
+  locked=true;
+  lockUntil=Date.now()+120000;
+  alert("Ikkinchi marta oynadan chiqdingiz. Test 2 daqiqaga bloklandi.");
+  log("2 daqiqalik blok boshlandi");
+ }
+}
+
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden)warn();
+});
+
+window.addEventListener("blur",()=>{
+ warn();
+});
+
+function adminLogin(){
+ let pass=prompt("Admin parolini kiriting:");
+ if(pass===ADMIN_PASSWORD){
+  ["home","quiz","result"].forEach(id=>$(id).classList.add("hidden"));
+  $("admin").classList.remove("hidden");
+  $("logs").innerHTML=logs.length?logs.map(x=>"<p>"+x+"</p>").join(""):"Hozircha faoliyat yo‘q.";
+ }else if(pass!==null){
+  alert("Parol noto‘g‘ri!");
+ }
+}
+</script>
+</body>
+</html>
